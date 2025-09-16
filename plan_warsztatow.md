@@ -27,4 +27,6 @@
 ### 5. Vibe coding (15 min)
 * Tworzymy mini-aplikację (prostą grę w pythonie) z pomocą AI przy użyciu technik poznanych na warsztatach
 
+5.1 Prosta gra na podstwie promptu: Stwórz grę typu "Space invaders" w pythonie
+
 ### 6. Q&A
