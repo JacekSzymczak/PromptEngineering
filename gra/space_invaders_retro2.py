@@ -3,15 +3,12 @@
 # Wymagania: pip install pygame
 # Autor: AI Assistant - Nostalgiczny hołd dla klasycznych Space Invaders
 
-import pygame
-import os
-try:
-    import urllib.request as _urlreq
-except Exception:
-    _urlreq = None
-import random
 import math
+import os
+import random
+
 import numpy as np
+import pygame
 
 # Inicjalizacja Pygame
 pygame.init()
@@ -57,6 +54,45 @@ clock = pygame.time.Clock()
 
 # Inicjalizacja dźwięków
 pygame.mixer.init(frequency=22050, size=-16, channels=2, buffer=512)
+
+# Mapowanie dźwięków gry do plików lokalnych
+SOUND_FILES = {
+    'shoot': 'assets/sounds/player_shoot.ogg',
+    'explosion': 'assets/sounds/enemy_explotion.ogg',
+    'player_hit': 'assets/sounds/player_explotion.ogg',
+    'enemy_shoot': 'assets/sounds/enemy_shoot.ogg',
+    'spawn': 'assets/sounds/start.ogg',
+    'background_music': 'assets/sounds/main.ogg'
+}
+
+def load_local_sound(sound_path):
+    """Ładuje dźwięk z lokalnego pliku"""
+    try:
+        if os.path.exists(sound_path):
+            sound = pygame.mixer.Sound(sound_path)
+            return sound
+        else:
+            print(f"Plik dźwiękowy nie istnieje: {sound_path}")
+            return None
+    except Exception as e:
+        print(f"Nie udało się załadować dźwięku {sound_path}: {e}")
+        return None
+
+def load_sounds():
+    """Ładuje wszystkie dźwięki z lokalnych plików"""
+    sounds = {}
+    
+    # Załaduj dźwięki z lokalnych plików
+    for sound_name, sound_path in SOUND_FILES.items():
+        print(f"Ładowanie dźwięku: {sound_name}...")
+        sound = load_local_sound(sound_path)
+        if sound:
+            sounds[sound_name] = sound
+            print(f"✓ Załadowano {sound_name}")
+        else:
+            print(f"✗ Nie udało się załadować {sound_name}, zostanie wygenerowany")
+    
+    return sounds
 
 def load_background_image():
     """Próbuje wczytać statyczne tło z dysku; jeśli brak, opcjonalnie pobiera sample z internetu."""
@@ -107,12 +143,28 @@ def generate_advanced_tone(frequency, duration, volume=0.1, wave_type='sine'):
     sound = pygame.sndarray.make_sound((arr * 32767).astype(np.int16))
     return sound
 
-# Generowanie lepszych dźwięków
-shoot_sound = generate_advanced_tone(1200, 0.08, 0.4, 'square')
-explosion_sound = generate_advanced_tone(150, 0.4, 0.6, 'complex')
-powerup_sound = generate_advanced_tone(800, 0.3, 0.5, 'sine')
-player_hit_sound = generate_advanced_tone(100, 0.6, 0.7, 'sawtooth')
-bomb_sound = generate_advanced_tone(80, 0.8, 0.8, 'noise')
+# Ładowanie dźwięków
+print("Ładowanie dźwięków...")
+local_sounds = load_sounds()
+
+# Generowanie dźwięków zapasowych (jeśli ładowanie się nie udało)
+def get_sound(sound_name, fallback_tone_params):
+    """Zwraca załadowany dźwięk lub generuje zapasowy"""
+    if sound_name in local_sounds:
+        return local_sounds[sound_name]
+    else:
+        # Generuj zapasowy dźwięk
+        return generate_advanced_tone(*fallback_tone_params)
+
+# Inicjalizacja dźwięków
+shoot_sound = get_sound('shoot', (1200, 0.08, 0.4, 'square'))
+explosion_sound = get_sound('explosion', (150, 0.4, 0.6, 'complex'))
+player_hit_sound = get_sound('player_hit', (100, 0.6, 0.7, 'sawtooth'))
+enemy_shoot_sound = get_sound('enemy_shoot', (800, 0.3, 0.5, 'sine'))
+spawn_sound = get_sound('spawn', (200, 0.5, 0.4, 'complex'))
+bomb_sound = generate_advanced_tone(80, 0.8, 0.8, 'noise')  # Zachowaj oryginalny dla bomb
+powerup_sound = generate_advanced_tone(800, 0.3, 0.5, 'sine')  # Zachowaj oryginalny dla power-upów
+ui_sound = generate_advanced_tone(1000, 0.1, 0.3, 'sine')  # Zachowaj oryginalny dla UI
 
 def generate_background_music():
     """Generuje prostą muzykę w tle"""
@@ -157,8 +209,11 @@ def generate_background_music():
     
     return pygame.sndarray.make_sound((arr * 32767).astype(np.int16))
 
-# Generuj muzykę w tle
-background_music = generate_background_music()
+# Załaduj muzykę w tle
+background_music = get_sound('background_music', None)
+if background_music is None:
+    # Jeśli nie ma lokalnej muzyki, wygeneruj własną
+    background_music = generate_background_music()
 
 class Particle:
     """Klasa reprezentująca cząsteczkę efektu wybuchu"""
@@ -180,8 +235,6 @@ class Particle:
         
     def draw(self, screen):
         if self.life > 0:
-            alpha = int(255 * (self.life / self.max_life))
-            color = (*self.color, alpha)
             size = max(1, int(3 * (self.life / self.max_life)))
             pygame.draw.circle(screen, self.color, (int(self.x), int(self.y)), size)
             
@@ -568,6 +621,7 @@ class Enemy:
         
     def shoot(self):
         if random.random() < 0.0005:  # Zmniejszona szansa na strzał
+            enemy_shoot_sound.play()  # Odtwórz dźwięk strzału wroga
             return Bullet(self.x + self.width // 2, self.y + self.height, BULLET_SPEED, RED)
         return None
 
@@ -777,6 +831,9 @@ class Game:
                 y = start_y + row * spacing_y
                 enemy_type = row  # Różne typy w zależności od rzędu
                 self.enemies.append(Enemy(x, y, enemy_type, self.level))
+        
+        # Odtwórz dźwięk pojawienia się wrogów
+        spawn_sound.play()
                 
     def spawn_powerup(self, x, y):
         """Tworzy power-up w określonym miejscu"""
@@ -1175,8 +1232,10 @@ def main():
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_p and not game.game_over:
                     game.paused = not game.paused
+                    ui_sound.play()  # Dźwięk pauzy
                 elif event.key == pygame.K_r and game.game_over:
                     game.restart()
+                    ui_sound.play()  # Dźwięk restartu
                     
         keys = pygame.key.get_pressed()
         game.update(keys)
