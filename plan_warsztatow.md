@@ -17,7 +17,7 @@
 * **Chain of thought**: czyli podpowiadamy AI, jak ma myśleć
 * **Dekompozycja**: dzielenie dużych problemów na etapy
 * **Autorefleksja i weryfikacja**: iteracyjne doskonalenie promptu
-* Jak przechytrzyć AI? + elementy zagrożeń przy używaniu AI. Krótka demonstracja gry "Gandalf" jako ciekawostka o "myśleniu" i ograniczeniach modeli językowych
+* Jak przechytrzyć AI? + elementy zagrożeń przy używaniu AI. Krótka demonstracja gry "Gandalf" jako ciekawostka o "myśleniu", bezpieczeństwie i ograniczeniach modeli językowych
 
 ### 4. AI w praktyce biznesowej (15 min)
 * Odgrywanie ról: „specjalista marketingu” vs. „sceptyczny szef”
@@ -26,7 +26,5 @@
 
 ### 5. Vibe coding (15 min)
 * Tworzymy mini-aplikację (prostą grę w pythonie) z pomocą AI przy użyciu technik poznanych na warsztatach
-
-5.1 Prosta gra na podstwie promptu: Stwórz grę typu "Space invaders" w pythonie
 
 ### 6. Q&A
