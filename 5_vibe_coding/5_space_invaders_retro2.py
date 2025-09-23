@@ -57,22 +57,26 @@ pygame.mixer.init(frequency=22050, size=-16, channels=2, buffer=512)
 
 # Mapowanie dźwięków gry do plików lokalnych
 SOUND_FILES = {
-    'shoot': 'assets/sounds/player_shoot.ogg',
-    'explosion': 'assets/sounds/enemy_explotion.ogg',
-    'player_hit': 'assets/sounds/player_explotion.ogg',
-    'enemy_shoot': 'assets/sounds/enemy_shoot.ogg',
-    'spawn': 'assets/sounds/start.ogg',
-    'background_music': 'assets/sounds/main.ogg'
+    'shoot': './assets/sounds/player_shoot.ogg',
+    'explosion': './assets/sounds/enemy_explotion.ogg',
+    'player_hit': './assets/sounds/player_explotion.ogg',
+    'enemy_shoot': './assets/sounds/enemy_shoot.ogg',
+    'spawn': './assets/sounds/start.ogg',
+    'background_music': './assets/sounds/main.ogg'
 }
 
 def load_local_sound(sound_path):
     """Ładuje dźwięk z lokalnego pliku"""
     try:
+        print(f"Sprawdzanie pliku: {sound_path}")
+        print(f"Aktualny katalog: {os.getcwd()}")
+        print(f"Pełna ścieżka: {os.path.abspath(sound_path)}")
         if os.path.exists(sound_path):
+            print(f"Plik istnieje, ładowanie: {sound_path}")
             sound = pygame.mixer.Sound(sound_path)
             return sound
         else:
-            print(f"Plik dźwiękowy nie istnieje: {sound_path}")
+            print(f"Plik nie istnieje: {sound_path}")
             return None
     except Exception as e:
         print(f"Nie udało się załadować dźwięku {sound_path}: {e}")
@@ -96,13 +100,17 @@ def load_sounds():
 
 def load_background_image():
     """Próbuje wczytać statyczne tło z dysku; jeśli brak, opcjonalnie pobiera sample z internetu."""
-    rel_path = "assets/backgrounds/space_bg.jpg"
+    rel_path = "./assets/backgrounds/space_bg.jpg"
     try:
+        print(f"Sprawdzanie tła: {rel_path}")
         if os.path.exists(rel_path):
+            print(f"Tło istnieje, ładowanie: {rel_path}")
             img = pygame.image.load(rel_path).convert()
             return pygame.transform.smoothscale(img, (SCREEN_WIDTH, SCREEN_HEIGHT))
-    except Exception:
-        pass
+        else:
+            print(f"Tło nie istnieje: {rel_path}")
+    except Exception as e:
+        print(f"Błąd ładowania tła: {e}")
    
     return None
 
@@ -154,7 +162,11 @@ def get_sound(sound_name, fallback_tone_params):
         return local_sounds[sound_name]
     else:
         # Generuj zapasowy dźwięk
-        return generate_advanced_tone(*fallback_tone_params)
+        if fallback_tone_params is not None:
+            return generate_advanced_tone(*fallback_tone_params)
+        else:
+            # Domyślne parametry dla muzyki w tle
+            return generate_advanced_tone(440, 0.5, 0.1, 'sine')
 
 # Inicjalizacja dźwięków
 shoot_sound = get_sound('shoot', (1200, 0.08, 0.4, 'square'))
@@ -185,17 +197,17 @@ def generate_background_music():
             t = j / sample_rate
             
             # Główna melodia
-            melody = 0.1 * np.sin(2 * np.pi * note_freq * t)
+            melody = 0.3 * np.sin(2 * np.pi * note_freq * t)
             
             # Bas
             bass_freq = note_freq / 2
-            bass = 0.05 * np.sin(2 * np.pi * bass_freq * t)
+            bass = 0.2 * np.sin(2 * np.pi * bass_freq * t)
             
             # Drum beat
             if int(t * 2) % 2 == 0:  # Kick drum
-                drum = 0.1 * np.sin(2 * np.pi * 60 * t) * np.exp(-t * 10)
+                drum = 0.3 * np.sin(2 * np.pi * 60 * t) * np.exp(-t * 10)
             else:
-                drum = 0.05 * np.sin(2 * np.pi * 200 * t) * np.exp(-t * 5)
+                drum = 0.2 * np.sin(2 * np.pi * 200 * t) * np.exp(-t * 5)
             
             # Envelope
             envelope = 1.0
@@ -210,10 +222,15 @@ def generate_background_music():
     return pygame.sndarray.make_sound((arr * 32767).astype(np.int16))
 
 # Załaduj muzykę w tle
+print("Inicjalizacja muzyki w tle...")
 background_music = get_sound('background_music', None)
 if background_music is None:
     # Jeśli nie ma lokalnej muzyki, wygeneruj własną
+    print("Generowanie muzyki w tle...")
     background_music = generate_background_music()
+    print("Muzyka w tle wygenerowana")
+else:
+    print("Muzyka w tle załadowana z pliku")
 
 class Particle:
     """Klasa reprezentująca cząsteczkę efektu wybuchu"""
@@ -806,8 +823,11 @@ class Game:
     def start_background_music(self):
         """Uruchamia muzykę w tle"""
         if not self.music_playing:
+            print("Uruchamianie muzyki w tle...")
+            background_music.set_volume(0.3)  # Ustaw głośność na 30%
             background_music.play(-1)  # -1 oznacza nieskończoną pętlę
             self.music_playing = True
+            print("Muzyka w tle uruchomiona")
             
     def stop_background_music(self):
         """Zatrzymuje muzykę w tle"""
